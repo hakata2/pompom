@@ -1,0 +1,11 @@
+{
+  "name": "ぽんぽん",
+  "short_name": "ぽんぽん",
+  "description": "1歳児向けの家族用あそびアプリ",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#fff4d6",
+  "theme_color": "#fff4d6",
+  "orientation": "portrait-primary",
+  "lang": "ja"
+}
