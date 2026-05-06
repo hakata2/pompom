@@ -19,6 +19,12 @@ let movingObjects = [];
 let updateMoveCounter = null;
 let jumpGame = null;
 
+const MASTER_VOLUME = 1.18;
+
+function scaleVolume(value) {
+  return value * MASTER_VOLUME;
+}
+
 const games = {
   color: {
     title: "いろ",
@@ -160,7 +166,7 @@ function playTone(frequency, duration = 0.2) {
   oscillator.type = "sine";
   oscillator.frequency.setValueAtTime(frequency, now);
   gain.gain.setValueAtTime(0.0001, now);
-  gain.gain.exponentialRampToValueAtTime(0.16, now + 0.02);
+  gain.gain.exponentialRampToValueAtTime(scaleVolume(0.16), now + 0.02);
   gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
 
   oscillator.connect(gain);
@@ -191,7 +197,7 @@ function playSlideTone(startFrequency, endFrequency, duration, type = "sine", vo
   oscillator.frequency.setValueAtTime(startFrequency, now);
   oscillator.frequency.exponentialRampToValueAtTime(endFrequency, now + duration);
   gain.gain.setValueAtTime(0.0001, now);
-  gain.gain.exponentialRampToValueAtTime(volume, now + 0.015);
+  gain.gain.exponentialRampToValueAtTime(scaleVolume(volume), now + 0.015);
   gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
 
   oscillator.connect(gain);
@@ -209,7 +215,7 @@ function playPianoTone(frequency, duration = 0.42) {
   const now = context.currentTime;
   const master = context.createGain();
   master.gain.setValueAtTime(0.0001, now);
-  master.gain.exponentialRampToValueAtTime(0.16, now + 0.012);
+  master.gain.exponentialRampToValueAtTime(scaleVolume(0.16), now + 0.012);
   master.gain.exponentialRampToValueAtTime(0.0001, now + duration);
   master.connect(context.destination);
 
@@ -248,7 +254,7 @@ function playNoise(duration = 0.08, volume = 0.12) {
   const gain = context.createGain();
   const now = context.currentTime;
 
-  gain.gain.setValueAtTime(volume, now);
+  gain.gain.setValueAtTime(scaleVolume(volume), now);
   gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
   source.buffer = buffer;
   source.connect(gain);
