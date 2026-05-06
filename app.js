@@ -19,7 +19,7 @@ let movingObjects = [];
 let updateMoveCounter = null;
 let jumpGame = null;
 
-const MASTER_VOLUME = 1.18;
+const MASTER_VOLUME = 2;
 
 function scaleVolume(value) {
   return value * MASTER_VOLUME;
