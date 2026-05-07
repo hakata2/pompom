@@ -1,4 +1,4 @@
-const CACHE_NAME = "ponpon-menu-v27";
+const CACHE_NAME = "ponpon-menu-v40";
 const ASSETS = [
   "./",
   "./index.html",

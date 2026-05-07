@@ -18,6 +18,8 @@ let vehicleIndex = 0;
 let movingObjects = [];
 let updateMoveCounter = null;
 let jumpGame = null;
+let peekabooTimer = null;
+let dominoTimers = [];
 
 const MASTER_VOLUME = 2;
 
@@ -74,6 +76,20 @@ const games = {
     label: "ぴあのの あそび",
     color: "#f7f0ff",
     tone: 523.25
+  },
+  peekaboo: {
+    title: "ばあ",
+    subtitle: "いないいない",
+    label: "ばあの あそび",
+    color: "#ffe4f0",
+    tone: 698.46
+  },
+  domino: {
+    title: "どみの",
+    subtitle: "ぱたぱた",
+    label: "どみのの あそび",
+    color: "#dff8ff",
+    tone: 392
   }
 };
 
@@ -109,7 +125,7 @@ const vehicleItems = [
 ];
 
 const moveColors = ["#ff7a66", "#ffd65a", "#76d9ae", "#6bb7ff", "#a88cf5", "#ff9f7a"];
-const maxMovingObjects = 10;
+const maxMovingObjects = 30;
 
 const jumpObstacles = [
   { x: 260, type: "block", label: "くりぼー" },
@@ -137,6 +153,14 @@ const drumItems = [
   { name: "ちゃ", color: "#76d9ae", effect: "hat" },
   { name: "ぱん", color: "#a88cf5", effect: "clap" },
   { name: "ころ", color: "#ff9f7a", effect: "roll" }
+];
+
+const peekabooCharacters = [
+  { name: "いぬ", type: "dog", color: "#ffd1a8" },
+  { name: "ねこ", type: "cat", color: "#ffe58f" },
+  { name: "パンダ", type: "panda", color: "#ffffff" },
+  { name: "くま", type: "bear", color: "#c98f62" },
+  { name: "うさぎ", type: "rabbit", color: "#fff4f0" }
 ];
 
 function ensureAudio() {
@@ -299,6 +323,28 @@ function playDrumEffect(effect) {
   }
 }
 
+function playPeekabooHideSound() {
+  if (!soundEnabled) return;
+  playSlideTone(440, 330, 0.28, "sine", 0.1);
+  window.setTimeout(() => playSlideTone(392, 294, 0.36, "sine", 0.1), 220);
+  window.setTimeout(() => playTone(261.63, 0.16), 620);
+}
+
+function playPeekabooBaaSound() {
+  if (!soundEnabled) return;
+  playNoise(0.05, 0.08);
+  window.setTimeout(() => playSlideTone(392, 784, 0.22, "triangle", 0.2), 20);
+  window.setTimeout(() => playTone(1046.5, 0.14), 180);
+}
+
+function playDominoSound(index) {
+  if (!soundEnabled) return;
+  playSlideTone(360 + index * 8, 210 + index * 5, 0.09, "triangle", 0.09);
+  if (index % 4 === 0) {
+    window.setTimeout(() => playNoise(0.035, 0.045), 18);
+  }
+}
+
 function playSoundEffect(effect) {
   if (!soundEnabled) return;
 
@@ -381,9 +427,22 @@ function stopJumpGame() {
   jumpGame = null;
 }
 
+function stopPeekaboo() {
+  if (!peekabooTimer) return;
+  window.clearTimeout(peekabooTimer);
+  peekabooTimer = null;
+}
+
+function stopDominoTimers() {
+  dominoTimers.forEach((timer) => window.clearTimeout(timer));
+  dominoTimers = [];
+}
+
 function showMenu() {
   clearMovingObjects();
   stopJumpGame();
+  stopPeekaboo();
+  stopDominoTimers();
   updateMoveCounter = null;
   activeGame = "menu";
   appTitle.textContent = "ぽんぽん";
@@ -397,6 +456,8 @@ function showMenu() {
 function showGame(gameKey) {
   clearMovingObjects();
   stopJumpGame();
+  stopPeekaboo();
+  stopDominoTimers();
   updateMoveCounter = null;
   activeGame = gameKey;
   const game = games[gameKey];
@@ -415,6 +476,8 @@ function showGame(gameKey) {
   if (gameKey === "move") renderMoveGame();
   if (gameKey === "jump") renderJumpGame();
   if (gameKey === "piano") renderPianoGame();
+  if (gameKey === "peekaboo") renderPeekabooGame();
+  if (gameKey === "domino") renderDominoGame();
 }
 
 function renderColorGame() {
@@ -885,6 +948,172 @@ function renderDrumGame() {
   });
 
   playArea.append(stage);
+}
+
+function renderPeekabooGame() {
+  const stage = document.createElement("div");
+  stage.className = "peekaboo-stage";
+
+  const leftButton = createButton("peek-arrow peek-arrow-left", "", () => switchCharacter(-1));
+  leftButton.setAttribute("aria-label", "まえの なかま");
+
+  const rightButton = createButton("peek-arrow peek-arrow-right", "", () => switchCharacter(1));
+  rightButton.setAttribute("aria-label", "つぎの なかま");
+
+  const characterButton = createButton("peek-character is-hidden", "", reveal);
+  characterButton.setAttribute("aria-label", "ばあ");
+
+  const face = document.createElement("span");
+  face.className = "peek-face";
+  face.setAttribute("aria-hidden", "true");
+
+  const ears = document.createElement("span");
+  ears.className = "peek-ears";
+  ears.setAttribute("aria-hidden", "true");
+
+  const eyes = document.createElement("span");
+  eyes.className = "peek-eyes";
+  eyes.setAttribute("aria-hidden", "true");
+
+  const nose = document.createElement("span");
+  nose.className = "peek-nose";
+  nose.setAttribute("aria-hidden", "true");
+
+  const mouth = document.createElement("span");
+  mouth.className = "peek-mouth";
+  mouth.setAttribute("aria-hidden", "true");
+
+  const hands = document.createElement("span");
+  hands.className = "peek-hands";
+  hands.setAttribute("aria-hidden", "true");
+
+  const label = document.createElement("div");
+  label.className = "peek-label";
+
+  characterButton.append(ears, face, eyes, nose, mouth, hands);
+  const controls = document.createElement("div");
+  controls.className = "peek-controls";
+  controls.append(leftButton, label, rightButton);
+
+  stage.append(characterButton, controls);
+  playArea.append(stage);
+
+  let characterIndex = 0;
+  let hidden = true;
+
+  function setCharacter() {
+    const character = peekabooCharacters[characterIndex];
+    characterButton.className = `peek-character character-${character.type} ${hidden ? "is-hidden" : "is-revealed"}`;
+    characterButton.style.setProperty("--character-color", character.color);
+    label.textContent = character.name;
+  }
+
+  function hide(playSound = true) {
+    stopPeekaboo();
+    hidden = true;
+    setCharacter();
+    if (playSound) playPeekabooHideSound();
+  }
+
+  function reveal() {
+    if (!hidden) return;
+    hidden = false;
+    setCharacter();
+    pulse(characterButton);
+    playPeekabooBaaSound();
+    peekabooTimer = window.setTimeout(() => hide(true), 1000);
+  }
+
+  function switchCharacter(direction) {
+    characterIndex = (characterIndex + direction + peekabooCharacters.length) % peekabooCharacters.length;
+    hide(true);
+  }
+
+  setCharacter();
+  window.setTimeout(() => playPeekabooHideSound(), 120);
+}
+
+function renderDominoGame() {
+  const stage = document.createElement("div");
+  stage.className = "domino-stage";
+
+  const message = document.createElement("div");
+  message.className = "domino-message";
+  message.textContent = "タップ";
+
+  const lane = document.createElement("div");
+  lane.className = "domino-lane";
+
+  let isFalling = false;
+  const count = 16;
+
+  function layoutDominoes() {
+    stopDominoTimers();
+    isFalling = false;
+    lane.replaceChildren();
+    message.textContent = "タップ";
+
+    const width = lane.clientWidth || stage.clientWidth || 320;
+    const height = lane.clientHeight || stage.clientHeight || 420;
+    const marginX = 56;
+    const usableWidth = Math.max(1, width - marginX * 2);
+    const baseY = height * (0.5 + (Math.random() - 0.5) * 0.08);
+    const amplitude = height * (0.1 + Math.random() * 0.05);
+    const wave = Math.PI * (0.9 + Math.random() * 0.35);
+    const phase = Math.random() * Math.PI * 2;
+    const colorOffset = Math.floor(Math.random() * 6);
+
+    const points = [];
+    for (let index = 0; index < count; index += 1) {
+      const progress = index / (count - 1);
+      const x = marginX + usableWidth * progress;
+      const y = baseY + Math.sin(progress * wave + phase) * amplitude;
+      points.push({ x, y });
+    }
+
+    points.forEach((point, index) => {
+      const next = points[Math.min(index + 1, points.length - 1)];
+      const prev = points[Math.max(index - 1, 0)];
+      const pathAngle = Math.atan2(next.y - prev.y, next.x - prev.x) * 180 / Math.PI;
+      const standAngle = Math.max(-20, Math.min(20, pathAngle * 0.35));
+      const fallAngle = pathAngle + 86;
+      const domino = document.createElement("button");
+      domino.className = "domino-piece";
+      domino.type = "button";
+      domino.style.left = `${point.x}px`;
+      domino.style.top = `${point.y}px`;
+      domino.style.setProperty("--stand-angle", `${standAngle}deg`);
+      domino.style.setProperty("--fall-angle", `${fallAngle}deg`);
+      domino.style.setProperty("--domino-color", `var(--domino-${(index + colorOffset) % 6})`);
+      domino.setAttribute("aria-label", "ドミノ");
+      lane.append(domino);
+    });
+  }
+
+  function startDominoes() {
+    if (isFalling) return;
+    isFalling = true;
+    message.textContent = "ぱたぱた";
+    const dominoes = [...lane.querySelectorAll(".domino-piece")];
+
+    dominoes.forEach((domino, index) => {
+      const timer = window.setTimeout(() => {
+        domino.classList.add("is-fallen");
+        playDominoSound(index);
+      }, index * 120);
+      dominoTimers.push(timer);
+    });
+
+    const resetTimer = window.setTimeout(() => {
+      layoutDominoes();
+    }, dominoes.length * 120 + 1000);
+    dominoTimers.push(resetTimer);
+  }
+
+  stage.addEventListener("click", startDominoes);
+  stage.append(lane, message);
+  playArea.append(stage);
+  window.requestAnimationFrame(layoutDominoes);
 }
 
 soundButton.addEventListener("click", () => {
